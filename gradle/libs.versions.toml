@@ -1,8 +1,16 @@
 [versions]
 agp = "9.5.3"
-cameraView = "1.4.2"
+androidxJunit = "1.2.1"
+cameraView = "1.5.2"
 cameraxVersion = "1.5.2"
-coreKtx = "1.10.1"
+core = "1.58.0"
+coreKtx = "1.18.0"
+espressoCoreVersion = "3.6.1"
+filamentAndroid = "1.68.1"
+filamentUtilsAndroid = "1.68.1"
+firebaseBom = "35.3.0"
+gltfioAndroid = "1.68.1"
+hamcrest = "2.2"
 junit = "4.13.2"
 junitVersion = "1.1.5"
 espressoCore = "3.5.1"
@@ -10,20 +18,44 @@ appcompat = "1.6.1"
 material = "1.10.0"
 activityKtx = "1.13.0"
 constraintlayout = "2.1.4"
+firebaseFirestoreKtx = "27.3.0"
+bytebuddy = "1.17.7"
+mockitoCore = "5.12.0"
+mockitoKotlin = "5.4.0"
+rules = "1.6.1"
+runner = "1.6.2"
+graphicsCore = "1.0.4"
 
 [libraries]
 androidx-camera-camera-camera22 = { module = "androidx.camera:camera-camera2", version.ref = "cameraxVersion" }
 androidx-camera-core = { module = "androidx.camera:camera-core", version.ref = "cameraxVersion" }
 androidx-camera-view = { module = "androidx.camera:camera-view", version.ref = "cameraView" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
+androidx-espresso-core-v361 = { module = "androidx.test.espresso:espresso-core", version.ref = "espressoCoreVersion" }
+androidx-junit-v121 = { module = "androidx.test.ext:junit", version.ref = "androidxJunit" }
+androidx-rules = { module = "androidx.test:rules", version.ref = "rules" }
+androidx-runner = { module = "androidx.test:runner", version.ref = "runner" }
 camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "cameraxVersion" }
+core = { module = "com.google.ar:core", version.ref = "core" }
+filament-android = { module = "com.google.android.filament:filament-android", version.ref = "filamentAndroid" }
+filament-gltfio-android = { module = "com.google.android.filament:gltfio-android", version.ref = "gltfioAndroid" }
+firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }
+firebase-firestore = { module = "com.google.firebase:firebase-firestore" }
+google-filament-utils-android = { module = "com.google.android.filament:filament-utils-android", version.ref = "filamentUtilsAndroid" }
+hamcrest = { module = "org.hamcrest:hamcrest", version.ref = "hamcrest" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
 androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
 androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
+
 material = { group = "com.google.android.material", name = "material", version.ref = "material" }
 androidx-activity-ktx = { group = "androidx.activity", name = "activity-ktx", version.ref = "activityKtx" }
 androidx-constraintlayout = { group = "androidx.constraintlayout", name = "constraintlayout", version.ref = "constraintlayout" }
+firebase-firestore-ktx = { group = "com.google.firebase", name = "firebase-firestore-ktx", version.ref = "firebaseFirestoreKtx" }
+bytebuddy = { module = "net.bytebuddy:byte-buddy", version.ref = "bytebuddy" }
+mockito-core = { module = "org.mockito:mockito-core", version.ref = "mockitoCore" }
+mockito-kotlin = { module = "org.mockito.kotlin:mockito-kotlin", version.ref = "mockitoKotlin" }
+androidx-graphics-core = { group = "androidx.graphics", name = "graphics-core", version.ref = "graphicsCore" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
