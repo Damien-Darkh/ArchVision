@@ -1,9 +1,10 @@
-
 package com.damien.archvision
 
 import android.Manifest
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.util.Log
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.TextView
@@ -11,12 +12,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
-
 import com.damien.archvision.camera.CameraManager
 import com.damien.archvision.rendering.ArchVisionFilamentView
 import com.damien.archvision.sensors.DeviceSensors
 import com.damien.archvision.sensors.SensorData
-
 import java.util.Locale
 import kotlin.math.sqrt
 
@@ -35,11 +34,14 @@ class MainActivity : AppCompatActivity() {
     private var sessionRunning = false
     private var activityResumed = false
 
+    private val isDebuggable by lazy {
+        applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+    }
+
     private val cameraPermission =
         registerForActivityResult(
             ActivityResultContracts.RequestPermission()
         ) { granted ->
-
             if (granted) {
                 startSession()
             } else {
@@ -49,48 +51,26 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         setContentView(R.layout.activity_main)
 
-        val previewView =
-            findViewById<PreviewView>(R.id.cameraPreview)
-
-        trackingStatus =
-            findViewById(R.id.trackingStatus)
-
-        quaternionText =
-            findViewById(R.id.quaternionText)
-
-        accelerationText =
-            findViewById(R.id.accelerationText)
-
-        orientationText =
-            findViewById(R.id.orientationText)
-
-        startButton =
-            findViewById(R.id.startSessionButton)
+        val previewView = findViewById<PreviewView>(R.id.cameraPreview)
+        trackingStatus = findViewById(R.id.trackingStatus)
+        quaternionText = findViewById(R.id.quaternionText)
+        accelerationText = findViewById(R.id.accelerationText)
+        orientationText = findViewById(R.id.orientationText)
+        startButton = findViewById(R.id.startSessionButton)
 
         cameraManager = CameraManager(this, this, previewView) { focalPx ->
             filamentView.setFocalLengthPixels(focalPx)
         }
 
         startButton.setOnClickListener {
-            if (sessionRunning) {
-                stopSession()
-            } else {
-                checkCameraPermission()
-            }
+            if (sessionRunning) stopSession() else checkCameraPermission()
         }
 
-        // Initialize Filament view
         filamentView = ArchVisionFilamentView(this)
 
-        // Add Filament to the existing XML container
-        val glContainer = findViewById<FrameLayout>(
-            R.id.glContainer
-        )
-
-        glContainer.addView(
+        findViewById<FrameLayout>(R.id.glContainer).addView(
             filamentView,
             FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
@@ -98,52 +78,39 @@ class MainActivity : AppCompatActivity() {
             )
         )
 
-        // Load the GLB model
         filamentView.loadModel("models/axes.glb")
 
-        // Initialize sensors
+        // DeviceSensors already delivers on the main thread
         deviceSensors = DeviceSensors(this) { data ->
-
-            runOnUiThread {
-
-                if (sessionRunning) {
-
-                    updateSensorDisplay(data)
-
-                    filamentView.updateOrientation(
-                        data.quaternionX,
-                        data.quaternionY,
-                        data.quaternionZ,
-                        data.quaternionW
-                    )
-                }
+            if (sessionRunning) {
+                updateSensorDisplay(data)
+                filamentView.updateOrientation(
+                    data.quaternionX,
+                    data.quaternionY,
+                    data.quaternionZ,
+                    data.quaternionW
+                )
             }
         }
-
     }
 
     private fun checkCameraPermission() {
+        val status = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.CAMERA
+        )
 
-        if (
-            ContextCompat.checkSelfPermission(
-                this,
-                Manifest.permission.CAMERA
-            ) == PackageManager.PERMISSION_GRANTED
-        ) {
+        if (status == PackageManager.PERMISSION_GRANTED) {
             startSession()
         } else {
-            cameraPermission.launch(
-                Manifest.permission.CAMERA
-            )
+            cameraPermission.launch(Manifest.permission.CAMERA)
         }
     }
 
     private fun startSession() {
-
         if (sessionRunning) return
 
         sessionRunning = true
-
         trackingStatus.text = "ARCHVISION SESSION ACTIVE"
         startButton.text = "STOP AR SESSION"
 
@@ -153,56 +120,29 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    // The last measurements stay on screen after stopping
     private fun stopSession() {
-
         if (!sessionRunning) return
 
         sessionRunning = false
-
         deviceSensors.stop()
         cameraManager.stopCamera()
 
         trackingStatus.text = "CAPTURE STOPPED"
         startButton.text = "START AR SESSION"
-
-        resetSensorDisplay()
-    }
-
-    private fun resetSensorDisplay() {
-
-        quaternionText.text =
-            "X: 0.000 Y: 0.000 Z: 0.000 W: 1.000"
-
-        accelerationText.text =
-            "AX: 0.00 AY: 0.00 AZ: 0.00"
-
-        orientationText.text =
-            "P: 0.0° Y: 0.0° R: 0.0°"
     }
 
     private fun updateSensorDisplay(data: SensorData) {
-
         val magnitude = sqrt(
-                data.quaternionX * data.quaternionX +
-                        data.quaternionY * data.quaternionY +
-                        data.quaternionZ * data.quaternionZ +
-                        data.quaternionW * data.quaternionW
-            )
-
-
-        android.util.Log.d(
-            "QUATERNION",
-            "quaternion: X: ${data.quaternionX}, Y: ${data.quaternionY}, Z: ${data.quaternionZ}, W: ${data.quaternionW}, T: ${magnitude}"
-        )
-        android.util.Log.d(
-            "Position",
-            "Position: P: ${data.pitch},Y: ${data.yaw},R: ${data.roll}"
+            data.quaternionX * data.quaternionX +
+                    data.quaternionY * data.quaternionY +
+                    data.quaternionZ * data.quaternionZ +
+                    data.quaternionW * data.quaternionW
         )
 
-        android.util.Log.d(
-            "Acceleration",
-            "Acceleration: AX: ${data.accelerationX},AY: ${data.accelerationY},AZ: ${data.accelerationZ}"
-        )
+        if (isDebuggable) {
+            Log.d("ArchVisionData", "$data magnitude=$magnitude")
+        }
 
         orientationText.text = String.format(
             Locale.US,
@@ -235,7 +175,6 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
 
         activityResumed = true
-
         filamentView.startRendering()
 
         if (sessionRunning) {
@@ -243,15 +182,12 @@ class MainActivity : AppCompatActivity() {
             deviceSensors.start()
         }
     }
+
     override fun onPause() {
-
         activityResumed = false
-
         deviceSensors.stop()
         cameraManager.stopCamera()
-
         filamentView.stopRendering()
-
         super.onPause()
     }
 

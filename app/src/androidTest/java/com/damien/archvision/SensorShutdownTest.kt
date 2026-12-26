@@ -1,14 +1,13 @@
-
 package com.damien.archvision
 
-import androidx.test.espresso.Espresso.onView
-import androidx.test.espresso.action.ViewActions.click
-import androidx.test.espresso.assertion.ViewAssertions.matches
-import androidx.test.espresso.matcher.ViewMatchers.withId
-import androidx.test.espresso.matcher.ViewMatchers.withText
-import androidx.test.ext.junit.runners.AndroidJUnit4
+import android.Manifest
+import android.widget.Button
+import android.widget.TextView
 import androidx.test.ext.junit.rules.ActivityScenarioRule
-
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.rule.GrantPermissionRule
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -17,38 +16,43 @@ import org.junit.runner.RunWith
 class SensorShutdownTest {
 
     @get:Rule
+    val permissionRule: GrantPermissionRule =
+        GrantPermissionRule.grant(Manifest.permission.CAMERA)
+
+    @get:Rule
     val activityScenarioRule =
         ActivityScenarioRule(MainActivity::class.java)
 
     @Test
-    fun testSensorShutdownBehavior() {
+    fun measurementsAreRetainedAfterStop() {
+        val scenario = activityScenarioRule.scenario
+        var beforeStop = ""
+        var afterStop = ""
+        var status = ""
 
-        // Start capture session
-        onView(withId(R.id.startSessionButton))
-            .perform(click())
+        scenario.onActivity {
+            it.findViewById<Button>(R.id.startSessionButton).performClick()
+        }
 
-        // Verify session started
-        onView(withId(R.id.trackingStatus))
-            .check(matches(withText("ARCHVISION SESSION ACTIVE")))
+        // Give the sensors time to deliver readings
+        Thread.sleep(1500)
 
-        // Verify sensor data is displayed
-        onView(withId(R.id.orientationText))
-            .check(matches(withText(
-                org.hamcrest.Matchers.containsString("P:")
-            )))
+        // Read and stop in one main-thread block so no update slips between
+        scenario.onActivity {
+            beforeStop = it.findViewById<TextView>(R.id.orientationText).text.toString()
+            it.findViewById<Button>(R.id.startSessionButton).performClick()
+        }
 
-        // Stop capture session
-        onView(withId(R.id.startSessionButton))
-            .perform(click())
+        Thread.sleep(500)
 
-        // Verify orientation is reset
-        onView(withId(R.id.orientationText))
-            .check(matches(withText(
-                "P: 0.0° Y: 0.0° R: 0.0°"
-            )))
+        scenario.onActivity {
+            afterStop = it.findViewById<TextView>(R.id.orientationText).text.toString()
+            status = it.findViewById<TextView>(R.id.trackingStatus).text.toString()
+        }
 
-        // Verify tracking status
-        onView(withId(R.id.trackingStatus))
-            .check(matches(withText("CAPTURE STOPPED")))
+        // The placeholder has no degree sign, so this proves data arrived
+        assertTrue("No sensor data received", beforeStop.contains("°"))
+        assertEquals(beforeStop, afterStop)
+        assertEquals("CAPTURE STOPPED", status)
     }
 }

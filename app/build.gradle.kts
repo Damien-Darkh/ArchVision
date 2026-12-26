@@ -44,9 +44,6 @@ dependencies {
     implementation(libs.androidx.graphics.core)
     implementation(libs.material)
 
-    // Firebase
-    implementation(platform(libs.firebase.bom))
-    implementation(libs.firebase.firestore)
 
     // ARCore
     implementation(libs.core)
